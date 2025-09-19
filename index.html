@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>First Love Survey Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .lives-counter {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .life {
+            width: 40px;
+            height: 40px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .life.lost {
+            background: #ddd;
+            color: #999;
+            transform: scale(0.8);
+        }
+
+        .question-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s ease;
+        }
+
+        .question-number {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            color: #333;
+            font-size: 1.3rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .answers {
+            display: grid;
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: linear-gradient(145deg, #f0f0f0, #e6e6e6);
+            border: none;
+            border-radius: 12px;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .answer-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .answer-btn.correct {
+            background: linear-gradient(145deg, #4caf50, #45a049);
+            color: white;
+            animation: correctAnswer 0.5s ease;
+        }
+
+        .answer-btn.wrong {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+            color: white;
+            animation: wrongAnswer 0.5s ease;
+        }
+
+        @keyframes correctAnswer {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(76, 175, 80, 0.5); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes wrongAnswer {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(244, 67, 54, 0.5); }
+            100% { transform: scale(1); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9a9e, #fad0c4);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .game-over, .game-win {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .game-over.show, .game-win.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .result-modal {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .result-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .restart-btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Color transition animation */
+        @keyframes colorShift {
+            0% { filter: hue-rotate(0deg) saturate(1); }
+            50% { filter: hue-rotate(180deg) saturate(1.5); }
+            100% { filter: hue-rotate(360deg) saturate(1); }
+        }
+
+        .color-transition {
+            animation: colorShift 2s ease infinite;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .question-text {
+                font-size: 1.1rem;
+            }
+            
+            .answer-btn {
+                padding: 12px 15px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>First Love Survey Game</h1>
+            <div class="lives-counter" id="livesCounter"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="question-container" id="questionContainer">
+            <div class="question-number" id="questionNumber">Question 1/100</div>
+            <div class="question-text" id="questionText"></div>
+            <div class="answers" id="answersContainer"></div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div class="game-over" id="gameOverModal">
+        <div class="result-modal">
+            <div class="result-title">Game Over!</div>
+            <p>You've run out of lives. Better luck next time!</p>
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Game Win Modal -->
+    <div class="game-win" id="gameWinModal">
+        <div class="result-modal">
+            <div class="result-title">Congratulations!</div>
+            <p>You completed all 100 levels! You truly believe in first love.</p>
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Questions data
+        const questions = [
+            "Naniniwala ka ba na ang unang pag-ibig ay hindi na kayang palitan?",
+            "Maiiwasan mo ba ang makipag-date kung hindi si iyong unang love?",
+            "Mas pinapahalagahan mo ba ang pag-ibig na nangyari sa unang pagkakataon?",
+            "Naniniwala ka ba na hindi mo kayang mahalin ang iba matapos ang unang love?",
+            "Naiisip mo bang magsolo habambuhay kaysa magsimula ng bagong relasyon?",
+            "Sumasang-ayon ka ba na kahit single, may halaga ang unang pagmamahal?",
+            "Sa tingin mo, dapat ba ang relasyon ay nagsisimula sa matinding pagmamahal?",
+            "Handa ka bang tanggapin na baka hindi na muli ang iyong unang love?",
+            "Naiisip mo ba na mas mahirap magmove on kapag walang closure sa unang love?",
+            "Naniniwala ka ba na kahit single ka, dapat manatili kang tapat sa unang love?",
+            "Huwag mong isara ang posibilidad ng ibang tao pag hindi pa tapos ang iyong pagmamahal sa unang love?",
+            "Handa ka bang maghintay kahit matagal para sa iyong unang pag-ibig?",
+            "Naniniwala ka ba na hindi ka na kailanman magiging masaya sa ibang tao kung hindi ang unang pag-ibig?",
+            "Pinaniniwalaan mo ba na ang unang pag-ibig ay may espesyal na kahulugan sa iyong buhay?",
+            "May mga pagkakataon ba na nahihirapan kang mag-move on mula sa unang love?",
+            "Mas pipiliin mo ba na maghintay kaysa mag-umpisa ng bagong relasyon?",
+            "Kailangan ba ang isang matinding pagmamahal para manatili sa isang relasyon?",
+            "Kakaibang pook ba ang nararamdaman mong pagmamahal sa unang love?",
+            "Kaya mo bang tanggapin ang posibilidad na hindi na kayo magkabalikan?",
+            "Ipinagpaliban mo ba ang sarili mong kaligayahan para lang sa unang love?"
+        ];
+
+        // Answers for each question
+        const answers = [
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"],
+            ["Oo", "Hindi"]
+        ];
+
+        // Initialize game variables
+        let currentQuestion = 0;
+        let lives = 3;
+        let totalQuestions = questions.length;
+
+        // DOM elements
+        const questionNumberEl = document.getElementById('questionNumber');
+        const questionTextEl = document.getElementById('questionText');
+        const answersContainerEl = document.getElementById('answersContainer');
+        const livesCounterEl = document.getElementById('livesCounter');
+        const progressFillEl = document.getElementById('progressFill');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameWinModal = document.getElementById('gameWinModal');
+
+        // Audio simulation function
+        function playVoice(text, type) {
+            console.log(`[AI Voice] ${type}: ${text}`);
+            // In a real implementation, you'd integrate with an AI voice API here
+        }
+
+        // Update lives display
+        function updateLivesDisplay() {
+            livesCounterEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const lifeEl = document.createElement('div');
+                lifeEl.className = `life ${i >= lives ? 'lost' : ''}`;
+                lifeEl.textContent = i < lives ? '♥' : '';
+                livesCounterEl.appendChild(lifeEl);
+            }
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const percentage = ((currentQuestion + 1) / totalQuestions) * 100;
+            progressFillEl.style.width = `${percentage}%`;
+        }
+
+        // Load question
+        function loadQuestion() {
+            if (currentQuestion >= totalQuestions) {
+                showGameWin();
+                return;
+            }
+
+            questionNumberEl.textContent = `Question ${currentQuestion + 1}/${totalQuestions}`;
+            questionTextEl.textContent = questions[currentQuestion];
+            
+            // Clear previous answers
+            answersContainerEl.innerHTML = '';
+
+            // Add answers
+            answers[currentQuestion].forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'answer-btn';
+                button.textContent = answer;
+                button.onclick = () => checkAnswer(index === 0); // Assuming first option is always correct
+                answersContainerEl.appendChild(button);
+            });
+
+            // Apply color transition effect
+            document.querySelector('.game-container').classList.add('color-transition');
+            
+            // Remove transition after animation completes
+            setTimeout(() => {
+                document.querySelector('.game-container').classList.remove('color-transition');
+            }, 2000);
+
+            updateProgress();
+        }
+
+        // Check answer
+        function checkAnswer(isCorrect) {
+            const buttons = answersContainerEl.querySelectorAll('.answer-btn');
+            
+            if (isCorrect) {
+                buttons[0].classList.add('correct');
+                playVoice("Correct!", "CORRECT");
+                
+                // Gain a life
+                lives++;
+                updateLivesDisplay();
+                
+                // Move to next question after delay
+                setTimeout(() => {
+                    currentQuestion++;
+                    loadQuestion();
+                }, 1500);
+            } else {
+                buttons[1].classList.add('wrong');
+                playVoice("Wrong answer!", "WRONG");
+                
+                // Lose 2 lives
+                lives -= 2;
+                updateLivesDisplay();
+                
+                // Check if game over
+                if (lives <= 0) {
+                    showGameOver();
+                } else {
+                    // Reset question after delay
+                    setTimeout(() => {
+                        loadQuestion();
+                    }, 1500);
+                }
+            }
+        }
+
+        // Show game over modal
+        function showGameOver() {
+            gameOverModal.classList.add('show');
+        }
+
+        // Show game win modal
+        function showGameWin() {
+            gameWinModal.classList.add('show');
+        }
+
+        // Restart game
+        function restartGame() {
+            currentQuestion = 0;
+            lives = 3;
+            updateLivesDisplay();
+            loadQuestion();
+            
+            gameOverModal.classList.remove('show');
+            gameWinModal.classList.remove('show');
+        }
+
+        // Initialize game
+        function initGame() {
+            updateLivesDisplay();
+            loadQuestion();
+        }
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
